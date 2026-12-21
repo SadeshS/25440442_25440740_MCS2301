@@ -1,0 +1,68 @@
+(* MiniLang grammar - group 25440442_25440740, variant d1 = 2, d2 = 0
+   ^ is right-associative; extra constructs: max(e1, e2) and unary minus.
+
+   Precedence, lowest to highest:
+     let / let fun / if  <  or  <  and  <  not  <  < ==  <  + -  <  * /
+       <  unary -  <  ^  <  atoms (literals, variables, calls, max, parentheses)
+
+   Each precedence level has its own nonterminal, so precedence and
+   associativity are fixed by the rules themselves:
+     - left-associative levels (or, and, + -, * /) are left-recursive;
+     - ^ is right-recursive (right-associative);
+     - comparison allows at most one operator (non-associative);
+     - not and unary minus recurse on their own level (prefix operators).
+   The left-recursive rules are rewritten as loops in the parser. *)
+
+program     = expr ;
+
+expr        = let_expr
+            | fun_expr
+            | if_expr
+            | or_expr ;
+
+let_expr    = "let" IDENT "=" expr "in" expr ;
+
+fun_expr    = "let" "fun" IDENT "(" IDENT ")" "=" expr "in" expr ;
+
+if_expr     = "if" expr "then" expr "else" expr ;
+
+or_expr     = or_expr "or" and_expr
+            | and_expr ;
+
+and_expr    = and_expr "and" not_expr
+            | not_expr ;
+
+not_expr    = "not" not_expr
+            | comparison ;
+
+comparison  = additive ( "<" | "==" ) additive
+            | additive ;
+
+additive    = additive ( "+" | "-" ) term
+            | term ;
+
+term        = term ( "*" | "/" ) unary
+            | unary ;
+
+unary       = "-" unary
+            | power ;
+
+power       = atom "^" power
+            | atom ;
+
+atom        = INT
+            | "true"
+            | "false"
+            | IDENT "(" expr ")"
+            | "max" "(" expr "," expr ")"
+            | IDENT
+            | "(" expr ")" ;
+
+(* Lexical rules *)
+
+INT         = digit , { digit } ;
+IDENT       = letter , { letter | digit | "_" } ;   (* not a keyword *)
+letter      = "a" | ... | "z" | "A" | ... | "Z" ;
+digit       = "0" | ... | "9" ;
+
+(* Keywords: let in fun if then else true false and or not max *)
