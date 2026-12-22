@@ -7,14 +7,17 @@ grammar, so parse_power calls itself for the right operand, making ^
 right-associative (variant d1 = 2). comparison takes at most one operator,
 so comparisons are non-associative.
 """
-from .ast_nodes import (Bool, BinOp, Call, FunDef, If, Let, Node, Not, Num,
-                        Var)
+from .ast_nodes import (Bool, BinOp, Call, FunDef, If, Let, Max, Neg, Node,
+                        Not, Num, Var)
 from .errors import ParseError
 from .lexer import Token, tokenize
 
 COMPARISON_OPS = ("<", "==")
 ADDITIVE_OPS = ("+", "-")
 MULTIPLICATIVE_OPS = ("*", "/")
+
+# Readable names for token kinds in "expected ..." messages.
+TOKEN_NAMES = {"IDENT": "identifier", "INT": "integer"}
 
 
 class Parser:
@@ -49,7 +52,7 @@ class Parser:
         if self.check(kind, value):
             return self.advance()
         tok = self.peek()
-        wanted = value if value is not None else kind.lower()
+        wanted = value if value is not None else TOKEN_NAMES.get(kind, kind.lower())
         raise ParseError(tok.line, tok.col, wanted)
 
     def check_op(self, ops: tuple[str, ...]) -> bool:
@@ -154,8 +157,12 @@ class Parser:
             left = BinOp(op, left, self.parse_unary())
         return left
 
-    # unary = "-" unary | power
+    # unary = "-" unary | power   (variant d2 = 0: unary minus)
+    # Sits between term and power, so -2 ^ 2 is -(2 ^ 2) = -4, while
+    # -2 * 3 is (-2) * 3.
     def parse_unary(self) -> Node:
+        if self.match("OP", "-"):
+            return Neg(self.parse_unary())
         return self.parse_power()
 
     # power = atom "^" power | atom   (right recursion: right-associative)
@@ -165,8 +172,8 @@ class Parser:
             return BinOp("^", base, self.parse_power())
         return base
 
-    # atom = INT | "true" | "false" | IDENT "(" expr ")" | IDENT
-    #      | "(" expr ")"
+    # atom = INT | "true" | "false" | IDENT "(" expr ")"
+    #      | "max" "(" expr "," expr ")" | IDENT | "(" expr ")"
     def parse_atom(self) -> Node:
         tok = self.peek()
         if tok.kind == "INT":
@@ -176,6 +183,13 @@ class Parser:
             return Bool(True)
         if self.match("KEYWORD", "false"):
             return Bool(False)
+        if self.match("KEYWORD", "max"):     # variant d1 = 2: max(e1, e2)
+            self.expect("OP", "(")
+            left = self.parse_expr()
+            self.expect("OP", ",")
+            right = self.parse_expr()
+            self.expect("OP", ")")
+            return Max(left, right)
         if tok.kind == "IDENT":
             self.advance()
             if self.match("OP", "("):
