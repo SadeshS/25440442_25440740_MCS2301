@@ -1,0 +1,6 @@
+# division by zero at run time
+# expect ast: (/ 10 (- 5 5))
+# expect check: OK
+# expect static: RUNTIME ERROR: division by zero
+# expect dynamic: RUNTIME ERROR: divison by zero
+10 / (5 - 5)
