@@ -7,7 +7,7 @@ MCS2301 Principles of Programming Languages. Python 3.10+, standard library only
 | Name | Index number |
 |---|---|
 | Sadesh | 25440442 |
-| Shazan | 25440740 |
+| Mohamed Shums Mohamed Shazan | 25440740 |
 
 ## Variant
 
